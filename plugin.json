@@ -1,0 +1,12 @@
+{
+  "name": "codex-quota-deck",
+  "displayName": "Codex 额度",
+  "description": "Codex 剩余额度监控与调用参数控制看板：实时读取本机 Codex 5小时/7天剩余额度与重置倒计时，支持在左侧边栏手动切换默认模型与推理强度，并配合全局守卫规则自动执行 20% 降档提醒与 10% 熔断停止。",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "查一下我当前的 Codex 剩余额度和重置时间",
+    "用 codex 帮我只读审查当前项目的关键代码",
+    "查看当前 Codex 额度守卫策略与生效参数"
+  ]
+}
