@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Codex 额度与控制</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #161a23;
+      --input-bg: #0d1016;
+      --border: rgba(255, 255, 255, 0.10);
+      --divider: rgba(255, 255, 255, 0.07);
+      --fg: #e8ecf4;
+      --muted: #939db2;
+      --primary: #5b8cff;
+      --primary-fg: #ffffff;
+      --track: rgba(255, 255, 255, 0.08);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f7fb;
+        --card: #ffffff;
+        --input-bg: #f3f5fa;
+        --border: rgba(15, 23, 42, 0.12);
+        --divider: rgba(15, 23, 42, 0.08);
+        --fg: #111827;
+        --muted: #64748b;
+        --primary: #2563eb;
+        --primary-fg: #ffffff;
+        --track: rgba(15, 23, 42, 0.08);
+        --ok: #10b981;
+        --warn: #d97706;
+        --err: #dc2626;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--divider);
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .brand img {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .btn-sm {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .btn-sm:hover { color: var(--fg); }
+    .wrap { padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 11px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .card-tight { padding: 0; overflow: hidden; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .section-title { font-size: 12px; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .meter-block { margin-top: 10px; }
+    .meter-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; margin-bottom: 5px; }
+    .track { width: 100%; height: 7px; border-radius: 999px; background: var(--track); overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; transition: width 220ms ease, background-color 220ms ease; }
+    .alert {
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: var(--card);
+      border: 1px solid var(--warn);
+      font-size: 12px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .bypass-row {
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px solid var(--divider);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bypass-row.show { display: flex; }
+    .btn-primary {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: none;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .field { margin-top: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    select, input[type="number"] {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--fg);
+      font-size: 12px;
+      outline: none;
+    }
+    .pill-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .pill {
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+    }
+    .pill.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .effective-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--input-bg);
+      border: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .fold-btn {
+      width: 100%;
+      padding: 10px 12px;
+      background: transparent;
+      border: none;
+      color: var(--fg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .fold-btn:hover { opacity: 0.85; }
+    .chev { color: var(--muted); transition: transform 160ms ease; }
+    .chev.open { transform: rotate(90deg); }
+    .fold-body {
+      display: none;
+      padding: 10px 12px 12px;
+      border-top: 1px solid var(--divider);
+      font-size: 12px;
+    }
+    .fold-body.open { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .seg button {
+      border: none;
+      background: var(--input-bg);
+      color: var(--fg);
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .seg button.active { background: var(--primary); color: var(--primary-fg); }
+    .job-item { padding: 8px 12px; border-top: 1px solid var(--divider); }
+    .job-item:first-child { border-top: none; }
+    .job-title { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .job-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; display: flex; justify-content: space-between; gap: 6px; }
+    .toast { font-size: 11.5px; color: var(--ok); opacity: 0; transition: opacity 180ms ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <img src="/logo.svg" alt="Codex 额度" />
+      <div style="min-width:0">
+        <div class="title">Codex 额度与控制</div>
+        <div class="sub" id="snapshotSub">正在读取本地快照…</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="badge" id="guardBadge">加载中</span>
+      <button class="btn-sm" onclick="fetchState(true)">刷新</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- Dynamic Alert -->
+    <div class="alert" id="alertBox">
+      <div id="alertText"></div>
+      <div class="bypass-row" id="bypassRow">
+        <span class="muted">仍需立即派发本次任务？</span>
+        <button class="btn-primary" id="bypassBtn" onclick="toggleBypass()">单次放行</button>
+      </div>
+    </div>
+
+    <!-- Quota Card (Codex Only) -->
+    <div class="card">
+      <div class="row-between">
+        <span class="section-title">Codex 剩余额度</span>
+        <span class="mono muted" style="font-size:12px">Credits: <strong id="creditsVal" style="color:var(--fg)">—</strong></span>
+      </div>
+
+      <div class="meter-block">
+        <div class="meter-label">
+          <span class="muted">5 小时窗口</span>
+          <span class="mono"><strong id="rem5h">—</strong> <span class="muted" id="reset5h"></span></span>
+        </div>
+        <div class="track"><div class="fill" id="bar5h" style="width:0%"></div></div>
+      </div>
+
+      <div class="meter-block">
+        <div class="meter-label">
+          <span class="muted">7 天周窗口</span>
+          <span class="mono"><strong id="rem7d">—</strong> <span class="muted" id="reset7d"></span></span>
+        </div>
+        <div class="track"><div class="fill" id="bar7d" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Model & Effort Control -->
+    <div class="card">
+      <div class="row-between">
+        <span class="section-title">下次调用参数</span>
+        <span class="toast" id="saveToast">已保存</span>
+      </div>
+
+      <div class="field">
+        <label for="modelSelect">默认模型</label>
+        <select id="modelSelect" onchange="saveConfig()">
+          <option value="gpt-6.2-sol">gpt-6.2-sol（推荐 · 默认）</option>
+          <option value="sol">sol（快捷别名）</option>
+          <option value="terra">terra（快捷别名）</option>
+          <option value="astra">astra（快捷别名）</option>
+          <option value="luna">luna（快捷别名）</option>
+          <option value="inherit">inherit（跟随 Codex 客户端）</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="row-between" style="margin-bottom:5px">
+          <span class="muted" style="font-size:12px">推理强度（Effort）</span>
+          <span class="mono muted" style="font-size:11.5px" id="effortConfigured">配置：—</span>
+        </div>
+        <div class="pill-grid">
+          <button class="pill" data-effort="low" onclick="pickEffort('low')">low</button>
+          <button class="pill" data-effort="medium" onclick="pickEffort('medium')">medium</button>
+          <button class="pill" data-effort="high" onclick="pickEffort('high')">high</button>
+          <button class="pill" data-effort="xhigh" onclick="pickEffort('xhigh')">xhigh</button>
+        </div>
+      </div>
+
+      <div class="effective-box">
+        <span class="muted">实际生效</span>
+        <span class="mono" id="effectiveText" style="text-align:right">—</span>
+      </div>
+    </div>
+
+    <!-- Collapsible Policy -->
+    <div class="card card-tight">
+      <button class="fold-btn" onclick="toggleFold('policyBody', 'policyChev')">
+        <span>守卫策略与权限预设</span>
+        <span class="chev" id="policyChev">▸</span>
+      </button>
+      <div class="fold-body" id="policyBody">
+        <div class="grid-2">
+          <div>
+            <label class="muted" style="display:block;margin-bottom:4px">降档提醒阈值 (%)</label>
+            <input id="warnThresh" type="number" min="5" max="90" value="20" onchange="savePolicy()" />
+          </div>
+          <div>
+            <label class="muted" style="display:block;margin-bottom:4px">熔断停止阈值 (%)</label>
+            <input id="stopThresh" type="number" min="1" max="80" value="10" onchange="savePolicy()" />
+          </div>
+        </div>
+        <div class="row-between" style="margin-top:10px">
+          <span class="muted">默认文件权限</span>
+          <div class="seg">
+            <button id="permRo" onclick="pickPerm('readonly')">只读调研</button>
+            <button id="permRw" onclick="pickPerm('writable')">允许改码</button>
+          </div>
+        </div>
+        <div class="muted" style="margin-top:9px;font-size:11.5px;line-height:1.5">
+          判定口径：取 <span class="mono" style="color:var(--fg)">min(5h剩余, 7天剩余)</span>。低于降档线自动切为 <span class="mono" style="color:var(--fg)">low</span> 并提醒；低于熔断线则停止派发新任务并提醒。
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Recent Jobs -->
+    <div class="card card-tight">
+      <button class="fold-btn" onclick="toggleFold('jobsBody', 'jobsChev')">
+        <span id="jobsHeader">最近 Codex 任务</span>
+        <span class="chev" id="jobsChev">▸</span>
+      </button>
+      <div class="fold-body" id="jobsBody" style="padding:0"></div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN = new URLSearchParams(location.search).get('token') || '';
+    let latestState = null;
+    let toastTimer = null;
+
+    function apiHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      if (TOKEN) h['x-sidecar-token'] = TOKEN;
+      return h;
+    }
+
+    function flashToast(text = '已保存') {
+      const el = document.getElementById('saveToast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+    }
+
+    function toggleFold(bodyId, chevId) {
+      const body = document.getElementById(bodyId);
+      const chev = document.getElementById(chevId);
+      const isOpen = body.classList.toggle('open');
+      chev.classList.toggle('open', isOpen);
+    }
+
+    function colorForPct(pct, policy) {
+      if (pct === null || pct === undefined) return 'var(--primary)';
+      if (pct < policy.stopThreshold) return 'var(--err)';
+      if (pct < policy.warnThreshold) return 'var(--warn)';
+      return 'var(--ok)';
+    }
+
+    function formatTimeAgo(iso) {
+      if (!iso) return '暂无快照';
+      const sec = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
+      if (sec < 60) return '刚刚更新';
+      const min = Math.floor(sec / 60);
+      if (min < 60) return min + ' 分钟前';
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return hr + ' 小时前';
+      return Math.floor(hr / 24) + ' 天前';
+    }
+
+    function render(data) {
+      latestState = data;
+      const { quota, cospanConfig, policy, guard, recentJobs } = data;
+
+      const planLabel = quota.planType ? ' · ' + quota.planType.toUpperCase() : '';
+      document.getElementById('snapshotSub').textContent =
+        (quota.found ? formatTimeAgo(quota.snapshotAt) : '尚无本机调用快照') + planLabel;
+
+      document.getElementById('creditsVal').textContent =
+        quota.credits && quota.credits.balance !== null ? String(quota.credits.balance) : '—';
+
+      const r5 = quota.primary ? quota.primary.remainingPercent : null;
+      const r7 = quota.secondary ? quota.secondary.remainingPercent : null;
+      document.getElementById('rem5h').textContent = r5 !== null ? r5 + '%' : '—';
+      document.getElementById('reset5h').textContent =
+        quota.primary ? '· ' + quota.primary.resetsInText + (quota.primary.resetPassed ? '' : ' 后重置') : '';
+      document.getElementById('bar5h').style.width = (r5 !== null ? r5 : 0) + '%';
+      document.getElementById('bar5h').style.backgroundColor = colorForPct(r5, policy);
+
+      document.getElementById('rem7d').textContent = r7 !== null ? r7 + '%' : '—';
+      document.getElementById('reset7d').textContent =
+        quota.secondary ? '· ' + quota.secondary.resetsInText + (quota.secondary.resetPassed ? '' : ' 后重置') : '';
+      document.getElementById('bar7d').style.width = (r7 !== null ? r7 : 0) + '%';
+      document.getElementById('bar7d').style.backgroundColor = colorForPct(r7, policy);
+
+      // Guard badge & alert
+      const badge = document.getElementById('guardBadge');
+      const alertBox = document.getElementById('alertBox');
+      const alertText = document.getElementById('alertText');
+      const bypassRow = document.getElementById('bypassRow');
+      const bypassBtn = document.getElementById('bypassBtn');
+      const effText = document.getElementById('effectiveText');
+
+      if (guard.action === 'block') {
+        badge.textContent = '已熔断暂停';
+        badge.style.color = 'var(--err)';
+        badge.style.borderColor = 'var(--err)';
+        alertBox.classList.add('show');
+        alertBox.style.borderColor = 'var(--err)';
+        alertText.textContent = guard.reason + '。点击下方「单次放行」可临时放行本次任务。';
+        bypassRow.classList.add('show');
+        bypassBtn.textContent = '单次放行';
+        effText.textContent = '已暂停派发（< ' + policy.stopThreshold + '%）';
+        effText.style.color = 'var(--err)';
+      } else if (guard.action === 'bypass') {
+        badge.textContent = '单次放行中';
+        badge.style.color = 'var(--warn)';
+        badge.style.borderColor = 'var(--warn)';
+        alertBox.classList.add('show');
+        alertBox.style.borderColor = 'var(--warn)';
+        alertText.textContent = guard.reason + '，执行一次后将自动恢复熔断。';
+        bypassRow.classList.add('show');
+        bypassBtn.textContent = '取消放行';
+        effText.textContent = guard.effectiveModel + ' · ' + guard.effectiveEffort + '（单次放行）';
+        effText.style.color = 'var(--warn)';
+      } else if (guard.action === 'downgrade') {
+        badge.textContent = '自动降档 ' + guard.effectiveEffort;
+        badge.style.color = 'var(--warn)';
+        badge.style.borderColor = 'var(--warn)';
+        alertBox.classList.add('show');
+        alertBox.style.borderColor = 'var(--warn)';
+        alertText.textContent = guard.reason + '。';
+        bypassRow.classList.remove('show');
+        effText.textContent = guard.effectiveModel + ' · ' + guard.effectiveEffort + '（由 ' + cospanConfig.effort + ' 降档）';
+        effText.style.color = 'var(--warn)';
+      } else {
+        badge.textContent = '正常放行';
+        badge.style.color = 'var(--ok)';
+        badge.style.borderColor = 'var(--ok)';
+        alertBox.classList.remove('show');
+        bypassRow.classList.remove('show');
+        effText.textContent =
+          guard.effectiveModel + ' · ' + guard.effectiveEffort + ' · ' + (policy.defaultPermission === 'readonly' ? '只读' : '可写');
+        effText.style.color = 'var(--fg)';
+      }
+
+      // Controls
+      const sel = document.getElementById('modelSelect');
+      if (![...sel.options].some(o => o.value === cospanConfig.model)) {
+        const opt = document.createElement('option');
+        opt.value = cospanConfig.model;
+        opt.textContent = cospanConfig.model;
+        sel.appendChild(opt);
+      }
+      sel.value = cospanConfig.model;
+      document.getElementById('effortConfigured').textContent = '配置：' + cospanConfig.effort;
+      document.querySelectorAll('.pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.effort === cospanConfig.effort);
+      });
+
+      // Policy inputs
+      document.getElementById('warnThresh').value = policy.warnThreshold;
+      document.getElementById('stopThresh').value = policy.stopThreshold;
+      document.getElementById('permRo').classList.toggle('active', policy.defaultPermission === 'readonly');
+      document.getElementById('permRw').classList.toggle('active', policy.defaultPermission === 'writable');
+
+      // Recent jobs
+      document.getElementById('jobsHeader').textContent = '最近 Codex 任务（' + recentJobs.length + '）';
+      const jobsBody = document.getElementById('jobsBody');
+      if (!recentJobs.length) {
+        jobsBody.innerHTML = '<div class="job-item muted">暂无历史 Codex 任务记录</div>';
+      } else {
+        jobsBody.innerHTML = recentJobs.map(j => {
+          const tok = j.totalTokens ? Math.round(j.totalTokens / 1000) + 'k tok' : (j.durationMs ? (j.durationMs / 1000).toFixed(1) + 's' : '');
+          const stColor = j.status === 'DONE' ? 'var(--ok)' : (j.status === 'RUNNING' ? 'var(--primary)' : 'var(--warn)');
+          return '<div class="job-item">' +
+            '<div class="row-between"><span class="job-title">' + escapeHtml(j.promptExcerpt) + '</span><span class="mono" style="font-size:11px;color:' + stColor + ';flex-shrink:0">' + escapeHtml(j.status) + '</span></div>' +
+            '<div class="job-meta mono"><span>' + escapeHtml(j.model + ' · ' + j.effort + (j.readonly ? ' · 只读' : '')) + '</span><span>' + escapeHtml(tok) + '</span></div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function fetchState(manual = false) {
+      try {
+        const res = await fetch('/api/state', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.ok) {
+          render(data);
+          if (manual) flashToast('已刷新');
+        }
+      } catch (e) {
+        document.getElementById('snapshotSub').textContent = '读取失败：' + e.message;
+      }
+    }
+
+    async function saveConfig(overrideEffort) {
+      const model = document.getElementById('modelSelect').value;
+      const effort = overrideEffort || (latestState ? latestState.cospanConfig.effort : 'high');
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ model, effort }),
+      });
+      const data = await res.json();
+      if (data.ok) { render(data); flashToast('已保存'); }
+    }
+
+    function pickEffort(val) { saveConfig(val); }
+
+    async function savePolicy(patch = {}) {
+      const warnThreshold = Number(document.getElementById('warnThresh').value);
+      const stopThreshold = Number(document.getElementById('stopThresh').value);
+      const res = await fetch('/api/policy', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ warnThreshold, stopThreshold, ...patch }),
+      });
+      const data = await res.json();
+      if (data.ok) { render(data); flashToast('已保存'); }
+    }
+
+    function pickPerm(val) { savePolicy({ defaultPermission: val }); }
+    function toggleBypass() {
+      if (!latestState) return;
+      savePolicy({ oneTimeBypass: !latestState.policy.oneTimeBypass });
+    }
+
+    fetchState(false);
+    setInterval(() => fetchState(false), 15000);
+  </script>
+</body>
+</html>
