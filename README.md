@@ -2,6 +2,10 @@
 
 Google Antigravity 左侧边栏插件：实时监控本机 Codex 剩余额度（5 小时窗口、7 天周窗口与 Credits 余额），支持在侧边栏直接切换下次调用的默认模型与推理强度（实时写回 `~/.cospan/config.json`），并配合全局守卫规则自动执行分级降档与熔断保护。
 
+## 运行界面预览
+
+![Codex Quota Deck 运行界面预览](docs/preview.png)
+
 ## 核心能力
 
 - **纯 Codex 额度监控（零 Token 消耗）**：只读扫描本机 `~/.codex/sessions/` 最新会话快照，展示 5 小时 / 7 天剩余百分比、精确重置倒计时与 Credits 余额。
